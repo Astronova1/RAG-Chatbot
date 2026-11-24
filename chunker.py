@@ -25,7 +25,6 @@ def drop_unnesscary_headerlines(lines):
 def chunker_markdown_text(mdtext: str, source_name: str, chunk_size= 300) -> list[str]: #structure based chunking
     chunks= []
     raw_chunks = re.split(r'(?m)^(?=#)',mdtext)  # Split on lines that start with a '#'
-    print("Number of raw chunks:", len(raw_chunks))
     for raw_chunk in raw_chunks:
         if not raw_chunk.strip() or raw_chunk.startswith('**A'):
             continue
@@ -47,13 +46,11 @@ def chunker_markdown_text(mdtext: str, source_name: str, chunk_size= 300) -> lis
             row_size = count_token(row, "o200k_base")
             test_chunk = contextual_metadata + "\n".join(buffer + [row])
             token_count = count_token(test_chunk, "o200k_base")
-            print(token_count)
             if buffer and token_count > chunk_size:
                 chunks.append(contextual_metadata + "\n".join(buffer))
                 buffer = []
             buffer.append(row)
         chunks.append(contextual_metadata + "\n".join(buffer))
-        print(chunks)
     return chunks
 
 def count_token(text: str, model_name: str) -> int:  #get the number of tokens in a text string for a given model
@@ -68,4 +65,4 @@ def clean_text(text: str) -> str:
     text = re.sub(r'<sup>.*?</sup>', '', text)
     return text
 
-chunker_markdown_text(pathlib.Path("Fy26_Q3.md").read_text(), "FY26_Q3_Consolidated_Financial_Statements.pdf")
+chunked = chunker_markdown_text(pathlib.Path("Fy26_Q3.md").read_text(), "FY26_Q3_Consolidated_Financial_Statements.pdf")
