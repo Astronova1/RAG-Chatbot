@@ -20,7 +20,7 @@ def drop_unnesscary_headerlines(lines):
         i += 1
     return lines[i:]
 
-#strip the headers from the table and check if table chunk size is less than defined chunk size and save chunk in previous chunk and add metadata and new rows in the buffer
+#checks if the metadata and the total chunk size of current and all the rows in the buffer exceed the chunk size, if so it appends the buffer to the chunks list and resets the buffer
 
 def chunker_markdown_text(mdtext: str, source_name: str, chunk_size= 300) -> list[str]: #structure based chunking
     chunks= []
@@ -41,12 +41,14 @@ def chunker_markdown_text(mdtext: str, source_name: str, chunk_size= 300) -> lis
         contextual_metadata = clean_text(contextual_metadata)
 
         rows = drop_unnesscary_headerlines(table_text)
-        #result = contextual_metadata + result
-        #result = clean_text(result)
         buffer = []
         for row in rows:
-            test_chunk = contextual_metadata + "\n".join(buffer) + "\n" + row
-            if buffer and count_token(test_chunk, "o200k_base") > chunk_size:
+            row = clean_text(row)
+            row_size = count_token(row, "o200k_base")
+            test_chunk = contextual_metadata + "\n".join(buffer + [row])
+            token_count = count_token(test_chunk, "o200k_base")
+            print(token_count)
+            if buffer and token_count > chunk_size:
                 chunks.append(contextual_metadata + "\n".join(buffer))
                 buffer = []
             buffer.append(row)
