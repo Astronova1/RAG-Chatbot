@@ -1,7 +1,6 @@
-from onnxruntime.transformers.models.sam2 import sam2_image_onnx_predictor
+import numpy as np
 from sentence_transformers import SentenceTransformer
 from chunker import chunker_markdown_text
-import numpy as np
 
 with open("Fy26_Q3.md", "r") as f:
     markdown_text = f.read()
@@ -13,6 +12,16 @@ model = SentenceTransformer('all-MiniLM-L6-v2')
 doc_embedding = model.encode(chunks, show_progress_bar=True)
 print(doc_embedding.shape)
 
+def search(query: str, doc_vec, orig_chunks, top_k=10):
+    query_vec = model.encode(query, show_progress_bar=True)
+    score= []
+    for i, chunk in enumerate(doc_vec):
+        similarity = cosine_similarity(query_vec, chunk)
+        score.append((similarity, i))
+    sorted_result = sorted(score, key=lambda x: x[0], reverse=True)
+    return [(similarity, i, orig_chunks[i]) for similarity, i in sorted_result[:top_k]]
+
+
 def cosine_similarity(vector_a, vector_b):
     vec_a = np.asarray(vector_a)
     vec_b = np.asarray(vector_b)
@@ -23,3 +32,12 @@ def cosine_similarity(vector_a, vector_b):
     similarity = numerator / denominator
     if similarity == max(-1,min(similarity, 1.0)):
         return similarity
+    return None
+
+query = input("Enter your query: ")
+
+results = search(query, doc_embedding, chunks, top_k=3)
+for score, index, text in results:
+    print(f"Score: {score:.4f}")
+    print(f"Chunk {index}: {text}")
+    print("---")
