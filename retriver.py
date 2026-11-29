@@ -16,6 +16,7 @@ def search(query: str, doc_vec, orig_chunks, top_k=10):
     query_vec = model.encode(query, show_progress_bar=True)
     score= []
     for i, chunk in enumerate(doc_vec):
+
         similarity = cosine_similarity(query_vec, chunk)
         score.append((similarity, i))
     sorted_result = sorted(score, key=lambda x: x[0], reverse=True)
@@ -37,7 +38,12 @@ def cosine_similarity(vector_a, vector_b):
 query = input("Enter your query: ")
 
 results = search(query, doc_embedding, chunks, top_k=3)
-for score, index, text in results:
-    print(f"Score: {score:.4f}")
-    print(f"Chunk {index}: {text}")
-    print("---")
+# for score, index, text in results:
+#     print(f"Score: {score:.4f}")
+#     print(f"Chunk {index}: {text}")
+#     print("---")
+
+
+if results[0][0] < 0.3:
+    print("No relevant information found for the query.")
+top_results = "\n\n --- \n\n".join([results[0][2], results[1][2], results[2][2]])
