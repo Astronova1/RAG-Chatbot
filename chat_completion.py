@@ -1,6 +1,6 @@
 from groq import Groq
 from dotenv import load_dotenv
-from retriver import top_results, query
+from retriver import top_results #, query
 
 load_dotenv()
 client = Groq()
