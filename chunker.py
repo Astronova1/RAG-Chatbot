@@ -13,7 +13,7 @@ doc = DocumentConverter().convert(source).document
 model_name = "sentence-transformers/all-MiniLM-L6-v2"
 tokenizer = HuggingFaceTokenizer(
     tokenizer = AutoTokenizer.from_pretrained(model_name),
-    Max_tokens = 512
+    max_tokens = 512
 )
 chunker = HybridChunker(tokenizer=tokenizer)
 model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")

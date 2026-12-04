@@ -1,9 +1,9 @@
-from evual_data import DATA_SET
+from evual_data import GOLDEN_DATASET
 from retriver import  search, doc_embedding, chunks#, top_results
 
 hit = 0
 
-for data in DATA_SET:
+for data in GOLDEN_DATASET:
     if data["expected_answer"] == "I don't have enough information in the document to answer that":
         continue
     results = search(data["question"], doc_embedding, chunks, top_k=3)
@@ -16,5 +16,5 @@ for data in DATA_SET:
         print(f"Retrieved Text: {retrieved_text}")
         print("----")
 
-hit_rate = hit / len(DATA_SET)
+hit_rate = hit / len(GOLDEN_DATASET)
 print(f"Hit Rate: {hit_rate:.2%}")
