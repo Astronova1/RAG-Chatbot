@@ -21,5 +21,6 @@ chunks = []
 for chunk in chunker.chunk(doc):
     #print(chunker.contextualize(chunk=chunk))
     chunks = chunks + [chunker.contextualize(chunk=chunk)]
+    token_count = tokenizer.count_tokens(chunks)
     #print("----")
     #print()
