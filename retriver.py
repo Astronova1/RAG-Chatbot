@@ -57,7 +57,12 @@ def Reciprocal_Rank_Fusion(query:str, top_k=30):
     sorted_rrf = sorted(rrf_scores.items(), key=lambda x: x[1] , reverse=True)
 
     return [(index, score, chunks[index]) for index, score in sorted_rrf[:top_k]]
-#query = input("Enter your query: ")
+query = input("Enter your query: ")
+
+results = Reciprocal_Rank_Fusion(query, top_k=30)
+top_results = "\n\n " . join([chunks_text for _, _, chunks_text in results])
+
+
 
 #results = search(query, doc_embedding, chunks, top_k=3)
 # for score, index, text in results:
