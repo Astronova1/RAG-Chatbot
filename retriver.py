@@ -1,6 +1,8 @@
 import numpy as np
 from sentence_transformers import SentenceTransformer
 from chunker import chunks
+from rank_bm25 import BM25Okapi
+import numpy as np
 
 model = SentenceTransformer('all-MiniLM-L6-v2')
 doc_embedding = model.encode(chunks, show_progress_bar=True)
@@ -29,6 +31,32 @@ def cosine_similarity(vector_a, vector_b):
     return None
 
 
+tokenized_chunks = [chunk.lower().split() for chunk in chunks]
+bm25 = BM25Okapi(tokenized_chunks)
+
+
+def search_bm25(query: str, top_k=10):
+    tokenized_query = query.lower().split()
+    scores = bm25.get_scores(tokenized_query)
+    sorted_indices = bm25.get_scores(tokenized_query)
+    sorted_indices = np.argsort(scores)[::-1]
+    return [(scores[i], sorted_indices[i], chunks[i]) for i in sorted_indices[:top_k]]
+
+
+def Reciprocal_Rank_Fusion(query:str, top_k=10):
+    cosin_results = search(query, doc_embedding, chunks, top_k)
+    bm25_results = search_bm25(query, top_k)
+
+    rrf_scores = {}
+    for rank, (score, index, chunk) in enumerate(cosin_results):
+        rrf_scores[index] = rrf_scores.get(index, 0) + 1 / (rank + 1)
+
+    for rank, (score, index, chunk) in enumerate(bm25_results):
+        rrf_scores[index] = rrf_scores.get(index, 0) + 1 / (rank + 1)
+
+    sorted_rrf = sorted(rrf_scores.items(), key=lambda x: x[1] , reverse=True)
+
+    return [(index, score, chunks[index]) for index, score in sorted_rrf[:top_k]]
 #query = input("Enter your query: ")
 
 #results = search(query, doc_embedding, chunks, top_k=3)

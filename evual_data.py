@@ -33,6 +33,11 @@ GOLDEN_DATASET = [
         "question": "Total car sales for Honda Motor",
         "expected_answer": "I don't have enough information in the document to answer that",
         "expected_section": "NONE"
+    },
+    {
+        "question": "What was the exact dollar amount of Repurchases of common stock for the nine months ended June 27, 2026",
+        "expected_answer": "62,094",
+        "expected_section": "CASH FLOWS"
     }
 
 ]

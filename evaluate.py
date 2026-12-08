@@ -1,13 +1,15 @@
 from evual_data import GOLDEN_DATASET
-from retriver import  search, doc_embedding, chunks#, top_results
+from retriver import Reciprocal_Rank_Fusion, doc_embedding, chunks#, top_results
 
 hit = 0
 
 for data in GOLDEN_DATASET:
     if data["expected_answer"] == "I don't have enough information in the document to answer that":
         continue
-    results = search(data["question"], doc_embedding, chunks, top_k=3)
-    retrieved_text = " " . join([results[0][2], results[1][2], results[2][2]])
+    #results = search(data["question"], doc_embedding, chunks, top_k=3)
+    results = Reciprocal_Rank_Fusion(data["question"], top_k=3)
+    #retrieved_text = " " . join([results[0][2], results[1][2], results[2][2]])
+    retrieved_text = "\n\n " . join([chunks_text for _, _, chunks_text in results])
     if data["expected_answer"] in retrieved_text:
         hit += 1
     else:
