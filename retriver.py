@@ -43,7 +43,7 @@ def search_bm25(query: str, top_k=10):
     return [(scores[i], sorted_indices[i], chunks[i]) for i in sorted_indices[:top_k]]
 
 
-def Reciprocal_Rank_Fusion(query:str, top_k=10):
+def Reciprocal_Rank_Fusion(query:str, top_k=30):
     cosin_results = search(query, doc_embedding, chunks, top_k)
     bm25_results = search_bm25(query, top_k)
 
