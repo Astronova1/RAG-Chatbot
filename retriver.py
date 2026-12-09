@@ -5,8 +5,6 @@ from rank_bm25 import BM25Okapi
 import numpy as np
 
 model = SentenceTransformer('all-MiniLM-L6-v2')
-doc_embedding = model.encode(chunks, show_progress_bar=True)
-print(doc_embedding.shape)
 
 def search(query: str, doc_vec, orig_chunks, top_k=10):
     query_vec = model.encode(query, show_progress_bar=True)
