@@ -12,6 +12,8 @@ def search(query: str, doc_vec, orig_chunks, top_k=10):
         similarity = cosine_similarity(query_vec, chunk)
         score.append((similarity, i))
     sorted_result = sorted(score, key=lambda x: x[0], reverse=True)
+    if sorted_result[0][0] < 0.3:
+        return []
     return [(similarity, i, orig_chunks[i]) for similarity, i in sorted_result[:top_k]]
 
 
@@ -33,7 +35,7 @@ def search_bm25(query: str, top_k=10):
     scores = bm25.get_scores(tokenized_query)
     sorted_indices = bm25.get_scores(tokenized_query)
     sorted_indices = np.argsort(scores)[::-1]
-    return [(scores[i], sorted_indices[i], chunks[i]) for i in sorted_indices[:top_k]]
+    return [(scores[i], sorted_indices[i], chunks[i]) for i in sorted_indices[:top_k]]    #return top k results with their scores, indices, and corresponding chunks
 
 
 def Reciprocal_Rank_Fusion(query:str, top_k=30):
@@ -42,10 +44,10 @@ def Reciprocal_Rank_Fusion(query:str, top_k=30):
 
     rrf_scores = {}
     for rank, (score, index, chunk) in enumerate(cosin_results):
-        rrf_scores[index] = rrf_scores.get(index, 0) + 1 / (rank + 1)
+        rrf_scores[index] = rrf_scores.get(index, 0) + 1 / (60 + rank + 1)
 
     for rank, (score, index, chunk) in enumerate(bm25_results):
-        rrf_scores[index] = rrf_scores.get(index, 0) + 1 / (rank + 1)
+        rrf_scores[index] = rrf_scores.get(index, 0) + 1 / (60 + rank + 1)
 
     sorted_rrf = sorted(rrf_scores.items(), key=lambda x: x[1] , reverse=True)
 
@@ -62,8 +64,7 @@ doc_embedding = np.load("embeddings.npy", allow_pickle=True)
 with open('chunks.json', 'r', encoding='utf-8') as f:
     chunks = json.load(f)
 
-if len(doc_embedding) != len(chunks):
-    raise ValueError("The number of embeddings does not match the number of chunks.")
+assert doc_embedding.ndim == 2 and doc_embedding.shape[1] == model.get_embedding_dimension(), "Embeddings must be a 2D array with the correct embedding dimension."
 
 # tokenize the chunks for BM25
 tokenized_chunks = [chunk.lower().split() for chunk in chunks]
@@ -83,6 +84,5 @@ top_results = "\n\n " . join([chunks_text for _, _, chunks_text in results])
 #     print("---")
 
 
-# if results[0][0] < 0.3:
-#     print("No relevant information found for the query.")
+
 # top_results = "\n\n --- \n\n".join([results[0][2], results[1][2], results[2][2]])
