@@ -5,6 +5,13 @@ from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTok
 from sentence_transformers import SentenceTransformer
 from transformers import AutoTokenizer
 import json
+import os
+
+def save_json(path, data):
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+    os.replace(tmp, path)
 
 source = "FY26_Q3_Consolidated_Financial_Statements.pdf"
 #source = "10K-Q4-2026-as-filed.pdf"
@@ -22,8 +29,8 @@ for chunk in chunker.chunk(doc):
     token_count = tokenizer.count_tokens(chunks)
 
 
-with open('chunks.json', 'w', encoding='utf-8') as f:
-    json.dump(chunks, f, indent=2, ensure_ascii=False)
+ 
+save_json("chunks.json", chunks)
 
-doc_embedding = model.encode(chunks, show_progress_bar=True)
+doc_embedding = model.encode(chunks, show_progress_bar=True, normalize_embeddings=True)
 np.save("embeddings.npy", doc_embedding, allow_pickle=True)
