@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+FY26_Q3_Consolidated_Financial_Statements.pdf
+FY26_Q4_Consolidated_Financial_Statements.pdf
+embeddings.npy
+chunks.json

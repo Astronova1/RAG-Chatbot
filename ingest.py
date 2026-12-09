@@ -26,4 +26,4 @@ with open('chunks.json', 'w', encoding='utf-8') as f:
     json.dump(chunks, f, indent=2, ensure_ascii=False)
 
 doc_embedding = model.encode(chunks, show_progress_bar=True)
-np.save("embeddings.npy", chunks)
+np.save("embeddings.npy", doc_embedding, allow_pickle=True)
