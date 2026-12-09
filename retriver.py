@@ -1,10 +1,9 @@
+import json
 import numpy as np
 from sentence_transformers import SentenceTransformer
-from chunker import chunks
 from rank_bm25 import BM25Okapi
-import numpy as np
+import os
 
-model = SentenceTransformer('all-MiniLM-L6-v2')
 
 def search(query: str, doc_vec, orig_chunks, top_k=10):
     query_vec = model.encode(query, show_progress_bar=True)
@@ -29,10 +28,6 @@ def cosine_similarity(vector_a, vector_b):
     return None
 
 
-tokenized_chunks = [chunk.lower().split() for chunk in chunks]
-bm25 = BM25Okapi(tokenized_chunks)
-
-
 def search_bm25(query: str, top_k=10):
     tokenized_query = query.lower().split()
     scores = bm25.get_scores(tokenized_query)
@@ -55,6 +50,25 @@ def Reciprocal_Rank_Fusion(query:str, top_k=30):
     sorted_rrf = sorted(rrf_scores.items(), key=lambda x: x[1] , reverse=True)
 
     return [(index, score, chunks[index]) for index, score in sorted_rrf[:top_k]]
+
+
+model = SentenceTransformer('all-MiniLM-L6-v2')
+
+if not(os.path.exists("embeddings.npy") and os.path.exists("chunks.json") ):
+    raise FileNotFoundError("Embeddings or chunks file not found. Please run ingest.py first to generate them.")
+
+doc_embedding = np.load("embeddings.npy", allow_pickle=True)
+
+with open('chunks.json', 'r', encoding='utf-8') as f:
+    chunks = json.load(f)
+
+if len(doc_embedding) != len(chunks):
+    raise ValueError("The number of embeddings does not match the number of chunks.")
+
+# tokenize the chunks for BM25
+tokenized_chunks = [chunk.lower().split() for chunk in chunks]
+bm25 = BM25Okapi(tokenized_chunks)
+
 query = input("Enter your query: ")
 
 results = Reciprocal_Rank_Fusion(query, top_k=30)
