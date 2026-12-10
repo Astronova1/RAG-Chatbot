@@ -1,4 +1,5 @@
 import numpy as np
+from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 from docling.document_converter import DocumentConverter
 from docling_core.transforms.chunker import HybridChunker
 from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTokenizer
@@ -6,6 +7,7 @@ from sentence_transformers import SentenceTransformer
 from transformers import AutoTokenizer
 import json
 import os
+import chromadb
 
 def save_json(path, data):
     tmp = f"{path}.tmp"
@@ -31,6 +33,19 @@ for chunk in chunker.chunk(doc):
 
  
 save_json("chunks.json", chunks)
+
+client = chromadb.PersistentClient(path="./chromadb")
+collection = client.get_or_create_collection(
+    name = "financial statements",
+    configuration={
+        "embedding_function" : SentenceTransformerEmbeddingFunction(model_name=model_name),
+        "hnsw": {
+            "space" : "cosine",
+            "ef_construction" : 200,
+        }
+    }
+)
+
 
 doc_embedding = model.encode(chunks, show_progress_bar=True, normalize_embeddings=True)
 np.save("embeddings.npy", doc_embedding, allow_pickle=True)
