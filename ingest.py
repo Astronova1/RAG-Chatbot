@@ -32,11 +32,11 @@ for chunk in chunker.chunk(doc):
 
 
  
-save_json("chunks.json", chunks)
+#save_json("chunks.json", chunks)
 
 client = chromadb.PersistentClient(path="./chromadb")
 collection = client.get_or_create_collection(
-    name = "financial statements",
+    name = "financial_statements",
     configuration={
         "embedding_function" : SentenceTransformerEmbeddingFunction(model_name=model_name),
         "hnsw": {
@@ -46,6 +46,17 @@ collection = client.get_or_create_collection(
     }
 )
 
-
 doc_embedding = model.encode(chunks, show_progress_bar=True, normalize_embeddings=True)
-np.save("embeddings.npy", doc_embedding, allow_pickle=True)
+
+chunk_ids = [f"{source}chunk_{i}" for i in range(len(chunks))]
+meta_data = [ {"source": source, "chunk_index": i ,"Year": 2026, "Company": "Apple"} for i in range(len(chunks))]
+
+collection.upsert(
+    ids = chunk_ids,
+    documents = chunks,
+    embeddings = doc_embedding.tolist(),
+    metadatas = meta_data
+)
+
+#np.save("embeddings.npy", doc_embedding, allow_pickle=True)
+
