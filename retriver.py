@@ -1,4 +1,5 @@
 import json
+import chromadb
 import numpy as np
 from sentence_transformers import SentenceTransformer
 from rank_bm25 import BM25Okapi
@@ -6,15 +7,19 @@ import os
 
 
 def search(query: str, doc_vec, orig_chunks, top_k=10):
-    query_vec = model.encode(query, show_progress_bar=True)
-    score = []
-    for i, chunk in enumerate(doc_vec):
-        similarity = cosine_similarity(query_vec, chunk)
-        score.append((similarity, i))
-    sorted_result = sorted(score, key=lambda x: x[0], reverse=True)
-    if sorted_result[0][0] < 0.3:
-        return []
-    return [(similarity, i, orig_chunks[i]) for similarity, i in sorted_result[:top_k]]
+    query_vec = model.encode(query, show_progress_bar=True).tolist()
+    query_result = collection.query(
+        query_embeddings=query_vec
+    )
+    # score = []
+    # for i, chunk in enumerate(doc_vec):
+    #     similarity = cosine_similarity(query_vec, chunk)
+    #     score.append((similarity, i))
+    # sorted_result = sorted(score, key=lambda x: x[0], reverse=True)
+    # if sorted_result[0][0] < 0.3:
+    #     return []
+    # return [(similarity, i, orig_chunks[i]) for similarity, i in sorted_result[:top_k]]
+
 
 
 def cosine_similarity(vector_a, vector_b):
@@ -33,9 +38,8 @@ def cosine_similarity(vector_a, vector_b):
 def search_bm25(query: str, top_k=10):
     tokenized_query = query.lower().split()
     scores = bm25.get_scores(tokenized_query)
-    sorted_indices = bm25.get_scores(tokenized_query)
     sorted_indices = np.argsort(scores)[::-1]
-    return [(scores[i], sorted_indices[i], chunks[i]) for i in sorted_indices[:top_k]]    #return top k results with their scores, indices, and corresponding chunks
+    return [(scores[i], sorted_indices[i], all_docs[i]) for i in sorted_indices[:top_k]]    #return top k results with their scores, indices, and corresponding chunks
 
 
 def Reciprocal_Rank_Fusion(query:str, top_k=30):
@@ -56,18 +60,22 @@ def Reciprocal_Rank_Fusion(query:str, top_k=30):
 
 model = SentenceTransformer('all-MiniLM-L6-v2')
 
-if not(os.path.exists("embeddings.npy") and os.path.exists("chunks.json") ):
-    raise FileNotFoundError("Embeddings or chunks file not found. Please run ingest.py first to generate them.")
+# if not(os.path.exists("embeddings.npy") and os.path.exists("chunks.json") ):
+#     raise FileNotFoundError("Embeddings or chunks file not found. Please run ingest.py first to generate them.")
 
-doc_embedding = np.load("embeddings.npy", allow_pickle=True)
+# doc_embedding = np.load("embeddings.npy", allow_pickle=True)
 
-with open('chunks.json', 'r', encoding='utf-8') as f:
-    chunks = json.load(f)
+# with open('chunks.json', 'r', encoding='utf-8') as f:
+#     chunks = json.load(f)
 
-assert doc_embedding.ndim == 2 and doc_embedding.shape[1] == model.get_embedding_dimension(), "Embeddings must be a 2D array with the correct embedding dimension."
+client = chromadb.PersistentClient(path="./chromadb")
+
+all_data = client.get_collection("financial_statements").get(include=["embeddings", "documents"])
+all_docs = all_data['documents']
+assert all_docs.ndim == 2 and all_docs.shape[1] == model.get_embedding_dimension(), "Embeddings must be a 2D array with the correct embedding dimension."
 
 # tokenize the chunks for BM25
-tokenized_chunks = [chunk.lower().split() for chunk in chunks]
+tokenized_chunks = [chunks.lower().split() for chunks in all_docs]
 bm25 = BM25Okapi(tokenized_chunks)
 
 query = input("Enter your query: ")
