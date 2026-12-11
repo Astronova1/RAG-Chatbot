@@ -6,12 +6,13 @@ from rank_bm25 import BM25Okapi
 import os
 
 
-def search(query: str, doc_vec, orig_chunks, top_k=10):
+def search( db_data):#query: str, doc_vec, orig_chunks, top_k=10):
     query_vec = model.encode(query, show_progress_bar=True).tolist()
-    query_result = collection.query(
-        query_embeddings=query_vec
+    query_result = db_data.query(
+        query_embeddings=[query_vec],
+        n_results=10,
     )
-    # score = []
+    return query_result['documents'][0], query_result['distances'][0], query_result['ids'][0]
     # for i, chunk in enumerate(doc_vec):
     #     similarity = cosine_similarity(query_vec, chunk)
     #     score.append((similarity, i))
@@ -20,6 +21,17 @@ def search(query: str, doc_vec, orig_chunks, top_k=10):
     #     return []
     # return [(similarity, i, orig_chunks[i]) for similarity, i in sorted_result[:top_k]]
 
+def search_chromadb(query: str, top_k=10):
+    query_vec = model.encode(query, show_progress_bar=True).tolist()
+    query_result = client.get_collection("financial_statements").query(
+        query_embeddings=[query_vec],
+        n_results=top_k,
+    )
+    ids = query_result['ids'][0]
+    distances = query_result['distances'][0]
+    documents = query_result['documents'][0]
+
+    return [(1 - distance, id_, doc) for distance, id_, doc in zip(distances, ids, documents)]
 
 
 def cosine_similarity(vector_a, vector_b):
@@ -39,23 +51,41 @@ def search_bm25(query: str, top_k=10):
     tokenized_query = query.lower().split()
     scores = bm25.get_scores(tokenized_query)
     sorted_indices = np.argsort(scores)[::-1]
-    return [(scores[i], sorted_indices[i], all_docs[i]) for i in sorted_indices[:top_k]]    #return top k results with their scores, indices, and corresponding chunks
+    result = []
+    for i in sorted_indices[:top_k]:
+        if scores[i] < 0.3:  # Filter out low scores
+            continue
+        score = scores[i]
+        chunk = all_docs[i]
+        string_id = all_ids[i]
+        result.append((score, string_id, chunk))
+    return result    #return top k results with their scores, indices, and corresponding chunks
 
 
-def Reciprocal_Rank_Fusion(query:str, top_k=30):
-    cosin_results = search(query, doc_embedding, chunks, top_k)
+def Reciprocal_Rank_Fusion(query:str, doc_data, top_k=30):
+    #cosin_results = search(query, doc_embedding, chunks, top_k)
+    chroma_results = search_chromadb(query, all_docs, all_ids, top_k)
     bm25_results = search_bm25(query, top_k)
 
     rrf_scores = {}
-    for rank, (score, index, chunk) in enumerate(cosin_results):
-        rrf_scores[index] = rrf_scores.get(index, 0) + 1 / (60 + rank + 1)
 
-    for rank, (score, index, chunk) in enumerate(bm25_results):
-        rrf_scores[index] = rrf_scores.get(index, 0) + 1 / (60 + rank + 1)
+    for rank, (score, ids, chunk) in chroma_results:
+        string_id = ids[1]
+        rrf_scores[string_id] = rrf_scores.get(string_id, 0) + 1 / (60 + rank + 1)
+
+
+    for rank,(score, ids, chunk) in enumerate(bm25_results):
+        string_id = ids[1]
+        rrf_scores[string_id] = rrf_scores.get(string_id, 0) + 1 / (60 + rank + 1)
 
     sorted_rrf = sorted(rrf_scores.items(), key=lambda x: x[1] , reverse=True)
 
-    return [(index, score, chunks[index]) for index, score in sorted_rrf[:top_k]]
+    final_results = []
+    for string_id, score in sorted_rrf[:top_k]:
+        text = id_to_doc[string_id]
+        final_results.append((score, string_id, text))
+
+    return final_results
 
 
 model = SentenceTransformer('all-MiniLM-L6-v2')
@@ -72,7 +102,10 @@ client = chromadb.PersistentClient(path="./chromadb")
 
 all_data = client.get_collection("financial_statements").get(include=["embeddings", "documents"])
 all_docs = all_data['documents']
-assert all_docs.ndim == 2 and all_docs.shape[1] == model.get_embedding_dimension(), "Embeddings must be a 2D array with the correct embedding dimension."
+all_ids = all_data['ids']
+
+id_to_doc = dict(zip(all_ids, all_docs)) 
+#assert all_docs.ndim == 2 and all_docs.shape[1] == model.get_embedding_dimension(), "Embeddings must be a 2D array with the correct embedding dimension."
 
 # tokenize the chunks for BM25
 tokenized_chunks = [chunks.lower().split() for chunks in all_docs]
