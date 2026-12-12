@@ -64,18 +64,18 @@ def search_bm25(query: str, top_k=10):
 
 def Reciprocal_Rank_Fusion(query:str, doc_data, top_k=30):
     #cosin_results = search(query, doc_embedding, chunks, top_k)
-    chroma_results = search_chromadb(query, all_docs, all_ids, top_k)
+    chroma_results = search_chromadb(query, top_k)
     bm25_results = search_bm25(query, top_k)
 
     rrf_scores = {}
 
-    for rank, (score, ids, chunk) in chroma_results:
+    for rank, (score, ids, chunk) in enumerate(chroma_results):
         string_id = ids[1]
         rrf_scores[string_id] = rrf_scores.get(string_id, 0) + 1 / (60 + rank + 1)
 
 
     for rank,(score, ids, chunk) in enumerate(bm25_results):
-        string_id = ids[1]
+        string_id = ids
         rrf_scores[string_id] = rrf_scores.get(string_id, 0) + 1 / (60 + rank + 1)
 
     sorted_rrf = sorted(rrf_scores.items(), key=lambda x: x[1] , reverse=True)
@@ -113,7 +113,7 @@ bm25 = BM25Okapi(tokenized_chunks)
 
 query = input("Enter your query: ")
 
-results = Reciprocal_Rank_Fusion(query, top_k=30)
+results = Reciprocal_Rank_Fusion(query,all_data, 30)
 top_results = "\n\n " . join([chunks_text for _, _, chunks_text in results])
 
 
