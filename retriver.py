@@ -70,12 +70,12 @@ def Reciprocal_Rank_Fusion(query:str, doc_data, top_k=30):
     rrf_scores = {}
 
     for rank, (score, ids, chunk) in enumerate(chroma_results):
-        string_id = ids[1]
+        string_id = ids
         rrf_scores[string_id] = rrf_scores.get(string_id, 0) + 1 / (60 + rank + 1)
 
 
-    for rank,(score, ids, chunk) in enumerate(bm25_results):
-        string_id = ids
+    for rank,(score, chunkid, chunk) in enumerate(bm25_results):
+        string_id = chunkid
         rrf_scores[string_id] = rrf_scores.get(string_id, 0) + 1 / (60 + rank + 1)
 
     sorted_rrf = sorted(rrf_scores.items(), key=lambda x: x[1] , reverse=True)
