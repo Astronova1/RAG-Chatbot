@@ -13,25 +13,6 @@ def search( db_data):#query: str, doc_vec, orig_chunks, top_k=10):
         n_results=10,
     )
     return query_result['documents'][0], query_result['distances'][0], query_result['ids'][0]
-    # for i, chunk in enumerate(doc_vec):
-    #     similarity = cosine_similarity(query_vec, chunk)
-    #     score.append((similarity, i))
-    # sorted_result = sorted(score, key=lambda x: x[0], reverse=True)
-    # if sorted_result[0][0] < 0.3:
-    #     return []
-    # return [(similarity, i, orig_chunks[i]) for similarity, i in sorted_result[:top_k]]
-
-def search_chromadb(query: str, top_k=10):
-    query_vec = model.encode(query, show_progress_bar=True).tolist()
-    query_result = client.get_collection("financial_statements").query(
-        query_embeddings=[query_vec],
-        n_results=top_k,
-    )
-    ids = query_result['ids'][0]
-    distances = query_result['distances'][0]
-    documents = query_result['documents'][0]
-
-    return [(1 - distance, id_, doc) for distance, id_, doc in zip(distances, ids, documents)]
 
 
 def cosine_similarity(vector_a, vector_b):
@@ -47,6 +28,19 @@ def cosine_similarity(vector_a, vector_b):
     return None
 
 
+def search_chromadb(query: str, top_k=10):
+    query_vec = model.encode(query, show_progress_bar=True).tolist()
+    query_result = client.get_collection("financial_statements").query(
+        query_embeddings=[query_vec],
+        n_results=top_k,
+    )
+    ids = query_result['ids'][0]
+    distances = query_result['distances'][0]
+    documents = query_result['documents'][0]
+
+    return [(1 - distance, id_, doc) for distance, id_, doc in zip(distances, ids, documents)]
+
+
 def search_bm25(query: str, top_k=10):
     tokenized_query = query.lower().split()
     scores = bm25.get_scores(tokenized_query)
@@ -57,13 +51,12 @@ def search_bm25(query: str, top_k=10):
             continue
         score = scores[i]
         chunk = all_docs[i]
-        string_id = all_ids[i]
+        string_id = all_ids[i]      #converts the index to string eg FY26_Chunk_0 for matching with the id in the chromadb collection
         result.append((score, string_id, chunk))
-    return result    #return top k results with their scores, indices, and corresponding chunks
+    return result    #return top k results with their scores, , and corresponding chunks
 
 
 def Reciprocal_Rank_Fusion(query:str, doc_data, top_k=30):
-    #cosin_results = search(query, doc_embedding, chunks, top_k)
     chroma_results = search_chromadb(query, top_k)
     bm25_results = search_bm25(query, top_k)
 
@@ -79,7 +72,6 @@ def Reciprocal_Rank_Fusion(query:str, doc_data, top_k=30):
         rrf_scores[string_id] = rrf_scores.get(string_id, 0) + 1 / (60 + rank + 1)
 
     sorted_rrf = sorted(rrf_scores.items(), key=lambda x: x[1] , reverse=True)
-
     final_results = []
     for string_id, score in sorted_rrf[:top_k]:
         text = id_to_doc[string_id]
