@@ -80,6 +80,20 @@ def Reciprocal_Rank_Fusion(query:str, doc_data, top_k=30):
     return final_results
 
 
+def load_resources():
+    global model, client, all_docs, all_ids, id_to_doc, bm25
+    model = SentenceTransformer('all-MiniLM-L6-v2')
+    client = chromadb.PersistentClient(path="./chromadb")
+
+    all_data = client.get_collection("financial_statements").get(include=["embeddings", "documents"])
+    all_docs = all_data['documents']
+    all_ids = all_data['ids']
+
+    id_to_doc = dict(zip(all_ids, all_docs)) 
+
+    tokenized_chunks = [chunks.lower().split() for chunks in all_docs]
+    bm25 = BM25Okapi(tokenized_chunks)
+
 model = SentenceTransformer('all-MiniLM-L6-v2')
 
 # if not(os.path.exists("embeddings.npy") and os.path.exists("chunks.json") ):
@@ -90,20 +104,8 @@ model = SentenceTransformer('all-MiniLM-L6-v2')
 # with open('chunks.json', 'r', encoding='utf-8') as f:
 #     chunks = json.load(f)
 
-client = chromadb.PersistentClient(path="./chromadb")
-
-all_data = client.get_collection("financial_statements").get(include=["embeddings", "documents"])
-all_docs = all_data['documents']
-all_ids = all_data['ids']
-
-id_to_doc = dict(zip(all_ids, all_docs)) 
-#assert all_docs.ndim == 2 and all_docs.shape[1] == model.get_embedding_dimension(), "Embeddings must be a 2D array with the correct embedding dimension."
-
-# tokenize the chunks for BM25
-tokenized_chunks = [chunks.lower().split() for chunks in all_docs]
-bm25 = BM25Okapi(tokenized_chunks)
-
-query = input("Enter your query: ")
+if __name__ == "__main__":
+    query = input("Enter your query: ")
 
 results = Reciprocal_Rank_Fusion(query,all_data, 30)
 top_results = "\n\n " . join([chunks_text for _, _, chunks_text in results])
