@@ -5,16 +5,6 @@ from sentence_transformers import SentenceTransformer
 from rank_bm25 import BM25Okapi
 import os
 
-
-
-def search( backend, user_query: str):# str, doc_vec, orig_chunks, top_k=10):
-    query_vec = backend["model"].encode(user_query, show_progress_bar=True).tolist()
-    query_result = backend["client"].get_collection("financial_statements").query(
-        query_embeddings=[query_vec],
-        n_results=10,
-    )
-    return query_result['documents'][0], query_result['distances'][0], query_result['ids'][0]
-
 def search_chromadb(user_query: str, backend, top_k=10):
     query_vec = backend["model"].encode(user_query, show_progress_bar=True).tolist()
     query_result = backend["client"].get_collection("financial_statements").query(
@@ -73,7 +63,7 @@ def load_resources():
 
     all_data = client.get_collection("financial_statements").get(include=["embeddings", "documents"])
     all_docs = all_data['documents']
-    all_ids = all_data['ids'] or []
+    all_ids = all_data['ids'] or [""]
 
     id_to_doc = dict(zip(all_ids, all_docs)) 
 
