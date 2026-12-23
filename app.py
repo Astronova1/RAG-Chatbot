@@ -1,4 +1,18 @@
 import streamlit as st
+import time
+from retriver import load_resources, Reciprocal_Rank_Fusion
+from chat_completion import get_chat_completion, get_gemini_chat_completion
+
+def show_timed_msg():               #show a message for 4 seconds when the conversation is cleared
+    placeholder = st.empty()
+    placeholder.success("Conversation Cleared")
+    time.sleep(4)
+    placeholder.empty()
+
+@st.cache_resource
+def get_backend():
+    return load_resources()
+
 
 st.title("Apple Financial Statements RAG")
 st.caption("Ask about Apple financial statements for FY26_Q3.")
@@ -9,3 +23,30 @@ if "messages" not in st.session_state:
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
+
+prompt = st.chat_input("Enter your message here")
+if prompt:
+    with st.chat_message("user"):
+        st.markdown(prompt)
+    st.session_state.messages.append({
+        "role": "user",
+        "content": prompt
+    })
+
+    backend = get_backend()
+    results = Reciprocal_Rank_Fusion(prompt, backend, 30) if prompt else []
+
+    bot_response = get_gemini_chat_completion(results, prompt)
+    if bot_response:
+        with st.chat_message("assistant"):
+            st.markdown(bot_response)
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": bot_response
+        })
+
+with st.sidebar:
+    st.button("Clear Conversation", on_click=lambda: st.session_state.messages.clear())
+
+
+    #might add a st.slider for top_k results
