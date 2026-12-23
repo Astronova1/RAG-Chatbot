@@ -40,6 +40,10 @@ if prompt:
     if bot_response:
         with st.chat_message("assistant"):
             st.markdown(bot_response)
+        with st.expander("Your retrival sources & scores"):
+            for score, chunk_id, chunk in results:
+                st.write(f"Score: {score:.4f}, Chunk ID: {chunk_id}")
+                st.write(chunk[:500] + "...")
         st.session_state.messages.append({
             "role": "assistant",
             "content": bot_response
