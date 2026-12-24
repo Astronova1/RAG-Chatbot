@@ -23,10 +23,11 @@ if "messages" not in st.session_state:
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
-    with st.expander("Your retrival sources & scores"):
-        for score, chunk_id, chunk in message["sources"]:
-            st.write(f"Score: {score:.4f}, Chunk ID: {chunk_id}")
-            st.write(chunk[:500] + "...")
+    if message.get("sources"):
+        with st.expander("Your retrival sources & scores"):
+            for score, chunk_id, chunk in message["sources"]:
+                st.write(f"Score: {score:.4f}, Chunk ID: {chunk_id}")
+                st.write(chunk[:500] + "...")
 
 prompt = st.chat_input("Enter your message here")
 if prompt:
