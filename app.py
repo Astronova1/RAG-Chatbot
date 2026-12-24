@@ -23,6 +23,10 @@ if "messages" not in st.session_state:
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
+    with st.expander("Your retrival sources & scores"):
+        for score, chunk_id, chunk in message["sources"]:
+            st.write(f"Score: {score:.4f}, Chunk ID: {chunk_id}")
+            st.write(chunk[:500] + "...")
 
 prompt = st.chat_input("Enter your message here")
 if prompt:
@@ -36,17 +40,20 @@ if prompt:
     backend = get_backend()
     results = Reciprocal_Rank_Fusion(prompt, backend, 30) if prompt else []
 
+    text_sources = []
     bot_response = get_gemini_chat_completion(results, prompt)
     if bot_response:
         with st.chat_message("assistant"):
             st.markdown(bot_response)
         with st.expander("Your retrival sources & scores"):
             for score, chunk_id, chunk in results:
+                text_sources.append((score, chunk_id, chunk))
                 st.write(f"Score: {score:.4f}, Chunk ID: {chunk_id}")
                 st.write(chunk[:500] + "...")
         st.session_state.messages.append({
             "role": "assistant",
-            "content": bot_response
+            "content": bot_response,
+            "sources": text_sources
         })
 
 with st.sidebar:
