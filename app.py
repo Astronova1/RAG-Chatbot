@@ -39,23 +39,26 @@ if prompt:
     })
 
     backend = get_backend()
-    results = Reciprocal_Rank_Fusion(prompt, backend, 30) if prompt else []
+    results = Reciprocal_Rank_Fusion(prompt, backend, 20) if prompt else []
 
     text_sources = []
-    bot_response = get_gemini_chat_completion(results, prompt)
-    if bot_response:
-        with st.chat_message("assistant"):
-            st.markdown(bot_response)
-        with st.expander("Your retrival sources & scores"):
-            for score, chunk_id, chunk in results:
-                text_sources.append((score, chunk_id, chunk))
-                st.write(f"Score: {score:.4f}, Chunk ID: {chunk_id}")
-                st.write(chunk[:500] + "...")
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": bot_response,
-            "sources": text_sources
-        })
+    try:
+        bot_response = get_chat_completion(results, prompt)
+        if bot_response:
+            with st.chat_message("assistant"):
+                st.markdown(bot_response)
+            with st.expander("Your retrival sources & scores"):
+                for score, chunk_id, chunk in results:
+                    text_sources.append((score, chunk_id, chunk))
+                    st.write(f"Score: {score:.4f}, Chunk ID: {chunk_id}")
+                    st.write(chunk[:500] + "...")
+            st.session_state.messages.append({
+                "role": "assistant",
+                "content": bot_response,
+                "sources": text_sources
+            })
+    except Exception as e:
+        st.error(str(e))
 
 with st.sidebar:
     st.button("Clear Conversation", on_click=lambda: st.session_state.messages.clear())

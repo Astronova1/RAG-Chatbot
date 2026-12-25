@@ -1,12 +1,32 @@
-from groq import Groq
+from groq import (
+    APIConnectionError,
+    APITimeoutError,
+    AuthenticationError,
+    Groq,
+    NotFoundError,
+    RateLimitError,
+)
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+import os
 
 load_dotenv()
-client = Groq()
+client = None
 
-def get_chat_completion(top_results, query):
+
+class LLMUnavailable(RuntimeError):
+    pass
+
+
+def call_grok(context, query):
+    global client
+
+    if not os.getenv("GROQ_API_KEY"):
+        raise RuntimeError("GROQ_API_KEY is missing. Add it to your .env file.")
+
+    if client is None:
+        client = Groq(timeout=30, max_retries=2)
 
     chat_completion = client.chat.completions.create(
 
@@ -21,7 +41,7 @@ def get_chat_completion(top_results, query):
             },
             {
                 "role": "user",
-                "content": f"Context: \n{top_results}\n\nQuestion: {query}"
+                "content": f"Context: \n{context}\n\nQuestion: {query}"
             }
         ],
 
@@ -39,6 +59,7 @@ def get_chat_completion(top_results, query):
     response = chat_completion.choices[0].message.content
 
     return response
+    
 
 
 gemini_client = genai.Client()
@@ -61,3 +82,29 @@ def get_gemini_chat_completion(top_results, query):
     )
 
     return generated_content.text
+
+def get_chat_completion(top_results, query):
+    context = "\n\n".join(
+        f"Source {chunk_id}:\n{chunk[:1200]}"
+        for _, chunk_id, chunk in top_results[:5]
+    )
+
+    try:
+        response = call_grok(context, query)
+    except RuntimeError:
+        raise
+    except AuthenticationError as e:
+        raise RuntimeError("Invalid GROQ_API_KEY check .env") from e
+    except NotFoundError as e:
+        raise RuntimeError("Model not found check the model name") from e
+    except RateLimitError as e:
+        raise LLMUnavailable("Groq is rate limited. Please try again in a minute.") from e
+    except (APITimeoutError, APIConnectionError) as e:
+        raise LLMUnavailable("Groq could not be reached. Please try again.") from e
+    except Exception as e:
+        raise LLMUnavailable("The AI service is unavailable. Please try again.") from e
+
+    if not response:
+        raise LLMUnavailable("Groq returned an empty response. Please try again.")
+
+    return response
