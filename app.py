@@ -49,7 +49,9 @@ if prompt:
     text_sources = []
     try:
         g_start = time.perf_counter()
-        bot_response = get_chat_completion(results, prompt)
+        bot_response = get_gemini_chat_completion(results, prompt)
+        if not bot_response:
+            bot_response = get_chat_completion(results, prompt)
         generation_time = time.perf_counter() - g_start
         if bot_response:
             with st.chat_message("assistant"):
