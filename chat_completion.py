@@ -85,8 +85,8 @@ def get_gemini_chat_completion(top_results, query):
 
 def get_chat_completion(top_results, query):
     context = "\n\n".join(
-        f"Source {chunk_id}:\n{chunk[:1200]}"
-        for _, chunk_id, chunk in top_results[:5]
+        f"Source {chunk_id}:\n{chunk[:2000]}"
+        for _, chunk_id, chunk in top_results[: 10]
     )
 
     try:
