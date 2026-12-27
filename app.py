@@ -23,6 +23,9 @@ if "messages" not in st.session_state:
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
+    if message.get("time") is not None:
+        retrival_time, generation_time = message["time"]
+        st.caption(f"Retrival time: {retrival_time:.4f} seconds | Generation time: {generation_time:.4f} seconds")
     if message.get("sources"):
         with st.expander("Your retrival sources & scores"):
             for score, chunk_id, chunk in message["sources"]:
@@ -39,14 +42,19 @@ if prompt:
     })
 
     backend = get_backend()
+    r_start = time.perf_counter()
     results = Reciprocal_Rank_Fusion(prompt, backend, 20) if prompt else []
+    retrival_time = time.perf_counter() - r_start
 
     text_sources = []
     try:
+        g_start = time.perf_counter()
         bot_response = get_chat_completion(results, prompt)
+        generation_time = time.perf_counter() - g_start
         if bot_response:
             with st.chat_message("assistant"):
                 st.markdown(bot_response)
+            st.caption(f"Retrival time: {retrival_time:.4f} seconds | Generation time: {generation_time:.4f} seconds")
             with st.expander("Your retrival sources & scores"):
                 for score, chunk_id, chunk in results:
                     text_sources.append((score, chunk_id, chunk))
@@ -55,7 +63,8 @@ if prompt:
             st.session_state.messages.append({
                 "role": "assistant",
                 "content": bot_response,
-                "sources": text_sources
+                "sources": text_sources,
+                "time": (retrival_time, generation_time)
             })
     except Exception as e:
         st.error(str(e))
