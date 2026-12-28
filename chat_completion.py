@@ -37,6 +37,7 @@ def call_grok(context, query):
                 "content": ("You are a financial analyst assistant.\n"
                             "Answer only using the provided context below\n"
                             "Do not use outside knowledge or assume missing numbers.\n"
+                            "When a user asks for a financial metric without specifying a date or period, report the values for all comparative periods present in the provided context (e.g., both 2026 and 2025).\n"
                             "If the exact answer is not in the context, reply: 'I don't have enough information in the document to answer that.'\n"
                             )
             },
@@ -74,6 +75,7 @@ def call_gemini(context, query):
                 "You are a financial analyst assistant.\n"
                 "Answer only using the provided context below\n"
                 "Do not use outside knowledge or assume missing numbers.\n"
+                "When a user asks for a financial metric without specifying a date or period, report the values for all comparative periods present in the provided context (e.g., both 2026 and 2025).\n"
                 "If the exact answer is not in the context, reply: 'I don't have enough information in the document to answer that.'\n"
             ),
             temperature=0.1,
