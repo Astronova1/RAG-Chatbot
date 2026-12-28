@@ -67,7 +67,7 @@ def flashrank_search(user_query: str,backend, top_k=20):
         cache_dir="/temp/flashrank_cache",
         max_length=512
     )
-    passages = [{"id":"string_id", "text": text, "meta": {"rrf_score": score}} for score, string_id, text in  rrf_results]
+    passages = [{"id":string_id, "text": text, "meta": {"rrf_score": score}} for score, string_id, text in  rrf_results]
     rerank_request = RerankRequest(query=user_query, passages=passages)
     reranked = ranker.rerank(rerank_request)
     return [(passage["meta"]["rrf_score"], passage["id"], passage["text"]) for passage in reranked[:3]]
