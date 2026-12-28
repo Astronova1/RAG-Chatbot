@@ -26,11 +26,12 @@ tokenizer = HuggingFaceTokenizer(
 chunker = HybridChunker(tokenizer=tokenizer)
 model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
 chunks = []
+tokens_count = []
 for chunk in chunker.chunk(doc):
-    chunks = chunks + [chunker.contextualize(chunk=chunk)]
-    token_count = tokenizer.count_tokens(chunks)
-
-
+    text = chunker.contextualize(chunk=chunk)
+    chunks.append(text)
+    token_count = tokenizer.count_tokens(text)
+    tokens_count.append(token_count)
  
 #save_json("chunks.json", chunks)
 
@@ -59,4 +60,3 @@ collection.upsert(
 )
 
 #np.save("embeddings.npy", doc_embedding, allow_pickle=True)
-
