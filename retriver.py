@@ -4,6 +4,8 @@ import numpy as np
 from sentence_transformers import SentenceTransformer
 from rank_bm25 import BM25Okapi
 import os
+from flashrank import Ranker,RerankRequest
+
 
 def search_chromadb(user_query: str, backend, top_k=10):
     query_vec = backend["model"].encode(user_query, show_progress_bar=True).tolist()
@@ -57,6 +59,18 @@ def Reciprocal_Rank_Fusion(user_query:str, backend, top_k=30):
         final_results.append((score, string_id, text))
 
     return final_results
+
+def flashrank_search(user_query: str,backend, top_k=20):
+    rrf_results = Reciprocal_Rank_Fusion(user_query, backend, top_k)
+    ranker = Ranker(
+        model_name="ms-marco-MiniLM-L-12-v2",
+        cache_dir="/temp/flashrank_cache",
+        max_length=512
+    )
+    passages = [{"id":"string_id", "text": text, "meta": {"rrf_score": score}} for score, string_id, text in  rrf_results]
+    rerank_request = RerankRequest(query=user_query, passages=passages)
+    reranked = ranker.rerank(rerank_request)
+    return [(passage["meta"]["rrf_score"], passage["id"], passage["text"]) for passage in reranked[:3]]
 
 def load_resources():
     client = chromadb.PersistentClient(path="./chromadb")

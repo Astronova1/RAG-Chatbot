@@ -1,6 +1,6 @@
 import streamlit as st
 import time
-from retriver import load_resources, Reciprocal_Rank_Fusion
+from retriver import load_resources, Reciprocal_Rank_Fusion, flashrank_search
 from chat_completion import get_chat_completion, get_gemini_chat_completion
 
 def show_timed_msg():               #show a message for 4 seconds when the conversation is cleared
@@ -43,7 +43,7 @@ if prompt:
 
     backend = get_backend()
     r_start = time.perf_counter()
-    results = Reciprocal_Rank_Fusion(prompt, backend, 20) if prompt else []
+    results = flashrank_search(prompt, backend, 20) if prompt else []
     retrival_time = time.perf_counter() - r_start
 
     text_sources = []
